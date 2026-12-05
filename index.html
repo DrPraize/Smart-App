@@ -7,10 +7,20 @@
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
+    body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; line-height: 1.45; }
+    main { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+    section { margin-top: 1rem; }
+    .card { background: #fff; border: 1px solid #dde3ea; border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem; }
+    h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
     ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    .patient-name { font-size: 1.4rem; font-weight: 600; margin: 0; }
+    .vitals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; }
+    .vital { background: #f4f6f8; border-radius: 8px; padding: 0.6rem 0.8rem; }
+    .vital .label { font-size: 0.85rem; color: #4a5866; }
+    .vital .value { font-size: 1.25rem; font-weight: 600; }
+    .vital .date { font-size: 0.8rem; color: #4a5866; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1rem; }
     button, textarea { font: inherit; }
     textarea { width: 100%; min-height: 6rem; }
     .error { color: #8a1f1f; }
@@ -31,21 +41,29 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <div class="card">
+        <p class="patient-name" id="patient-name"></p>
+        <p id="identity" class="muted"></p>
+      </div>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <div class="card">
+        <h2>Key measurements</h2>
+        <div class="vitals" id="vitals"></div>
+      </div>
 
-      <section>
+      <div class="grid">
+        <div class="card"><h2>Medications</h2><ul id="medications"></ul></div>
+        <div class="card"><h2>Allergies</h2><ul id="allergies"></ul></div>
+        <div class="card"><h2>Problems</h2><ul id="problems"></ul></div>
+        <div class="card"><h2>Immunizations</h2><ul id="immunizations"></ul></div>
+      </div>
+
+      <div class="card">
+        <h2>Other results</h2>
+        <ul id="results"></ul>
+      </div>
+
+      <section class="card">
         <h2>SMART Health Link</h2>
         <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
         <p><button id="share" type="button">Create health link</button></p>
@@ -93,7 +111,8 @@
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Observation", id),
+        loadMeasurements(client, id)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -101,7 +120,8 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          measurements: rows[6]
         };
         return summary;
       });
@@ -115,16 +135,93 @@
         .catch(function () { return []; });
     }
 
+    // Key measurements: newest Observation for each LOINC code.
+    var MEASURES = [
+      { key: "height", label: "Height", codes: ["8302-2"] },
+      { key: "bp", label: "Blood pressure", codes: ["85354-9", "55284-4"] },
+      { key: "hdl", label: "HDL cholesterol", codes: ["2085-9"] },
+      { key: "ldl", label: "LDL cholesterol", codes: ["18262-6", "13457-7", "2089-1"] }
+    ];
+
+    function loadMeasurements(client, patientId) {
+      var codes = MEASURES.map(function (m) { return m.codes.map(function (c) { return "http://loinc.org|" + c; }).join(","); }).join(",");
+      return client.request("Observation?patient=" + encodeURIComponent(patientId)
+          + "&code=" + encodeURIComponent(codes) + "&_sort=-date&_count=100")
+        .then(function (bundle) {
+          var items = ((bundle && bundle.entry) || []).map(function (e) { return e.resource; }).filter(Boolean);
+          items.sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
+          var found = {};
+          MEASURES.forEach(function (m) {
+            found[m.key] = items.filter(function (o) { return hasCode(o, m.codes); })[0] || null;
+          });
+          return found;
+        })
+        .catch(function () { return {}; });
+    }
+
+    function hasCode(obs, codes) {
+      return ((obs.code && obs.code.coding) || []).some(function (c) { return codes.indexOf(c.code) !== -1; });
+    }
+
+    function obsDate(obs) {
+      return obs.effectiveDateTime || (obs.effectivePeriod && obs.effectivePeriod.start) || obs.issued || "";
+    }
+
+    function measureValue(key, obs) {
+      if (!obs) return "Not recorded";
+      if (key === "bp") {
+        var sys = component(obs, "8480-6"), dia = component(obs, "8462-4");
+        if (sys != null && dia != null) return Math.round(sys) + "/" + Math.round(dia) + " mmHg";
+        return "Not recorded";
+      }
+      var q = obs.valueQuantity;
+      if (!q || q.value == null) return "Not recorded";
+      var unit = q.unit || q.code || "";
+      return (Math.round(q.value * 10) / 10) + (unit ? " " + unit : "");
+    }
+
+    function component(obs, code) {
+      var c = (obs.component || []).filter(function (item) { return hasCode(item, [code]); })[0];
+      return c && c.valueQuantity ? c.valueQuantity.value : null;
+    }
+
+    function showMeasurements(found) {
+      var holder = document.getElementById("vitals");
+      holder.textContent = "";
+      MEASURES.forEach(function (m) {
+        var obs = found && found[m.key];
+        var box = document.createElement("div");
+        box.className = "vital";
+        [["label", m.label], ["value", measureValue(m.key, obs)], ["date", obs ? formatDate(obsDate(obs)) : ""]]
+          .forEach(function (part) {
+            var el = document.createElement("div");
+            el.className = part[0];
+            el.textContent = part[1];
+            box.appendChild(el);
+          });
+        holder.appendChild(box);
+      });
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      var parts = value.slice(0, 10).split("-");
+      if (parts.length < 3) return value;
+      var months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      return months[Number(parts[1]) - 1] + " " + Number(parts[2]) + ", " + parts[0];
+    }
+
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
+      document.getElementById("patient-name").textContent = formatName(patient);
       document.getElementById("identity").textContent = [
-        formatName(patient),
         patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
+        patient.birthDate ? "born " + formatDate(patient.birthDate) : "birth date not recorded",
         formatAge(patient.birthDate)
       ].join(" · ");
+      showMeasurements(data.measurements);
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
       fillList("medications", data.medications, medicationName);
@@ -141,11 +238,25 @@
         list.appendChild(empty);
         return;
       }
+      // Show each name once and skip entries with no name recorded.
+      var seen = {};
+      var unnamed = 0;
       items.forEach(function (item) {
+        var text = label(item);
+        if (!text) { unnamed += 1; return; }
+        var keyText = text.toLowerCase();
+        if (seen[keyText]) return;
+        seen[keyText] = true;
         var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
+        li.textContent = text;
         list.appendChild(li);
       });
+      if (unnamed) {
+        var note = document.createElement("li");
+        note.className = "muted";
+        note.textContent = unnamed + " more with no name recorded";
+        list.appendChild(note);
+      }
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -272,7 +383,7 @@
     function medicationName(resource) {
       return codeText(resource.medicationCodeableConcept)
         || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
+        || "";
     }
 
     function resultLine(resource) {
