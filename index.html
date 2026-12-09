@@ -20,6 +20,12 @@
     .vital .label { font-size: 0.85rem; color: #4a5866; }
     .vital .value { font-size: 1.25rem; font-weight: 600; }
     .vital .date { font-size: 0.8rem; color: #4a5866; }
+    .notice { background: #fff8e6; border: 1px solid #f0d58c; border-radius: 12px; padding: 0.75rem 1.25rem; margin-top: 1rem; font-size: 0.92rem; }
+    .notice p { margin: 0.25rem 0; }
+    .status { color: #4a5866; font-size: 0.85rem; }
+    .warn { color: #8a5300; }
+    details { margin-top: 0.5rem; }
+    summary { cursor: pointer; color: #2e5f8a; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1rem; }
     button, textarea { font: inherit; }
     textarea { width: 100%; min-height: 6rem; }
@@ -46,20 +52,28 @@
         <p id="identity" class="muted"></p>
       </div>
 
+      <div class="notice" id="about">
+        <p><strong>About this summary.</strong> It shows synthetic test data from the SMART Health IT sandbox, not a real patient. It lists only what the sandbox returned for this patient.</p>
+        <p>If something is not listed, it was not found in this record. That does not mean it does not apply. This view is for review and sharing, not for making treatment decisions.</p>
+      </div>
+
       <div class="card">
         <h2>Key measurements</h2>
         <div class="vitals" id="vitals"></div>
       </div>
 
       <div class="grid">
-        <div class="card"><h2>Medications</h2><ul id="medications"></ul></div>
+        <div class="card"><h2>Medications</h2><p class="status">Active</p><ul id="medications"></ul>
+          <details id="past-medications-box" hidden><summary id="past-medications-label">Past medications</summary><ul id="past-medications"></ul></details></div>
         <div class="card"><h2>Allergies</h2><ul id="allergies"></ul></div>
-        <div class="card"><h2>Problems</h2><ul id="problems"></ul></div>
+        <div class="card"><h2>Problems</h2><p class="status">Active</p><ul id="problems"></ul>
+          <details id="past-problems-box" hidden><summary id="past-problems-label">Resolved problems</summary><ul id="past-problems"></ul></details></div>
         <div class="card"><h2>Immunizations</h2><ul id="immunizations"></ul></div>
       </div>
 
       <div class="card">
         <h2>Other results</h2>
+        <p class="status">Most recent value for each test, newest first.</p>
         <ul id="results"></ul>
       </div>
 
@@ -109,7 +123,7 @@
         client.patient.read(),
         search(client, "Condition", id),
         search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
+        search(client, "MedicationRequest", id, "&_include=MedicationRequest:medication"),
         search(client, "Immunization", id),
         search(client, "Observation", id),
         loadMeasurements(client, id)
@@ -118,21 +132,35 @@
           patient: rows[0],
           problems: rows[1],
           allergies: rows[2],
-          medications: rows[3],
+          medications: rows[3].filter(function (r) { return r.resourceType === "MedicationRequest"; }),
+          medicationResources: rows[3].filter(function (r) { return r.resourceType === "Medication"; }),
           immunizations: rows[4],
           results: rows[5],
           measurements: rows[6]
         };
+        // Keep the section-level flags (failed / truncated) on the filtered list.
+        summary.medications.failed = rows[3].failed;
+        summary.medications.truncated = rows[3].truncated;
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+    // Reads every page of results (up to MAX_PAGES x 100 records) for the signed-in patient.
+    // A failed request is flagged instead of being shown as "none recorded".
+    var MAX_PAGES = 5;
+    function search(client, type, patientId, extra) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=100" + (extra || "");
+      return client.request(url, { pageLimit: MAX_PAGES, flat: true })
+        .then(function (resources) {
+          var list = (resources || []).filter(Boolean);
+          list.truncated = list.length >= MAX_PAGES * 100;
+          return list;
         })
-        .catch(function () { return []; });
+        .catch(function () {
+          var list = [];
+          list.failed = true;
+          return list;
+        });
     }
 
     // Key measurements: newest Observation for each LOINC code.
@@ -156,7 +184,7 @@
           });
           return found;
         })
-        .catch(function () { return {}; });
+        .catch(function () { return { failed: true }; });
     }
 
     function hasCode(obs, codes) {
@@ -190,9 +218,10 @@
       holder.textContent = "";
       MEASURES.forEach(function (m) {
         var obs = found && found[m.key];
+        var failed = found && found.failed;
         var box = document.createElement("div");
         box.className = "vital";
-        [["label", m.label], ["value", measureValue(m.key, obs)], ["date", obs ? formatDate(obsDate(obs)) : ""]]
+        [["label", m.label], ["value", failed ? "Unavailable" : measureValue(m.key, obs)], ["date", failed ? "Could not load" : (obs ? formatDate(obsDate(obs)) : "No result in this record")]]
           .forEach(function (part) {
             var el = document.createElement("div");
             el.className = part[0];
@@ -222,41 +251,82 @@
         formatAge(patient.birthDate)
       ].join(" · ");
       showMeasurements(data.measurements);
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+      var medName = function (item) { return medicationName(item, data.medicationResources); };
+      var activeProblems = data.problems.filter(function (c) { return conditionStatus(c) !== "resolved" && conditionStatus(c) !== "inactive"; });
+      var pastProblems = data.problems.filter(function (c) { return conditionStatus(c) === "resolved" || conditionStatus(c) === "inactive"; });
+      var activeMeds = data.medications.filter(function (m) { return m.status === "active" || m.status === "on-hold"; });
+      var pastMeds = data.medications.filter(function (m) { return !(m.status === "active" || m.status === "on-hold"); });
+      copyFlags(data.problems, activeProblems);
+      copyFlags(data.medications, activeMeds);
+
+      fillList("problems", activeProblems, function (item) { return codeText(item.code); }, "No active problems in this record.");
+      fillPast("past-problems", pastProblems, function (item) { return codeText(item.code); }, "Resolved problems");
+      fillList("allergies", data.allergies, function (item) { return codeText(item.code); },
+        "No allergy records were returned. This does not mean the patient has no allergies; confirm with the patient.");
+      fillList("medications", activeMeds, medName, "No active medications in this record.");
+      fillPast("past-medications", pastMeds, medName, "Past medications");
+      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); }, "No immunizations in this record.");
+      var newestFirst = data.results.slice().sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
+      copyFlags(data.results, newestFirst);
+      fillList("results", newestFirst, resultLine, "No other results in this record.", function (item) { return codeText(item.code); });
     }
 
-    function fillList(id, items, label) {
+    function copyFlags(from, to) {
+      to.failed = from.failed;
+      to.truncated = from.truncated;
+    }
+
+    function addNote(list, text, className) {
+      var li = document.createElement("li");
+      li.className = className || "muted";
+      li.textContent = text;
+      list.appendChild(li);
+    }
+
+    // emptyText is shown only when the request worked and returned nothing.
+    // dedupeKey (optional) decides which entries count as the same item.
+    function fillList(id, items, label, emptyText, dedupeKey) {
       var list = document.getElementById(id);
       list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
+      if (items.failed) {
+        addNote(list, "Could not load this section from the sandbox. Missing here does not mean none.", "warn");
+        return 0;
       }
-      // Show each name once and skip entries with no name recorded.
+      if (!items.length) {
+        addNote(list, emptyText || "None in this record.");
+        return 0;
+      }
+      // Show each item once and skip entries with no name recorded.
       var seen = {};
       var unnamed = 0;
+      var shown = 0;
       items.forEach(function (item) {
         var text = label(item);
         if (!text) { unnamed += 1; return; }
-        var keyText = text.toLowerCase();
+        var keyText = (dedupeKey ? dedupeKey(item) : text).toLowerCase();
         if (seen[keyText]) return;
         seen[keyText] = true;
         var li = document.createElement("li");
         li.textContent = text;
         list.appendChild(li);
+        shown += 1;
       });
-      if (unnamed) {
-        var note = document.createElement("li");
-        note.className = "muted";
-        note.textContent = unnamed + " more with no name recorded";
-        list.appendChild(note);
-      }
+      if (unnamed) addNote(list, unnamed + " more with no name recorded");
+      if (items.truncated) addNote(list, "More records exist than this app loads; the list may be incomplete.", "warn");
+      return shown;
+    }
+
+    function fillPast(id, items, label, title) {
+      var box = document.getElementById(id + "-box");
+      if (!items.length) { box.hidden = true; return; }
+      var shown = fillList(id, items, label, "");
+      document.getElementById(id + "-label").textContent = title + " (" + shown + ")";
+      box.hidden = false;
+    }
+
+    function conditionStatus(condition) {
+      var coding = (condition.clinicalStatus && condition.clinicalStatus.coding) || [];
+      return (coding[0] && coding[0].code) || "";
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -325,8 +395,12 @@
       var allergies = data.allergies.map(entry);
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
+      var latest = {};
+      data.results.slice().sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); })
+        .forEach(function (o) { var k = codeText(o.code); if (k && !latest[k]) latest[k] = o; });
+      var results = Object.keys(latest).map(function (k) { return entry(latest[k]); });
+      var medicationResources = (data.medicationResources || []).map(entry);
+      entries = entries.concat(problems, allergies, medications, medicationResources, immunizations, results);
 
       var composition = {
         resourceType: "Composition",
@@ -380,20 +454,30 @@
       return (coding && (coding.display || coding.code)) || "";
     }
 
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "";
+    // Name comes from the request itself, or from the Medication resource it references
+    // (fetched with _include=MedicationRequest:medication).
+    function medicationName(resource, medications) {
+      var direct = codeText(resource.medicationCodeableConcept)
+        || (resource.medicationReference && resource.medicationReference.display);
+      if (direct) return direct;
+      var ref = resource.medicationReference && resource.medicationReference.reference;
+      if (!ref) return "";
+      var id = ref.split("/").pop();
+      var med = (medications || []).filter(function (m) { return m.id === id; })[0];
+      return med ? codeText(med.code) : "";
     }
 
     function resultLine(resource) {
       var name = codeText(resource.code) || "Result";
       var quantity = resource.valueQuantity;
+      var when = obsDate(resource) ? " (" + formatDate(obsDate(resource)) + ")" : "";
       if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+        return name + ": " + (Math.round(quantity.value * 100) / 100) + (quantity.unit ? " " + quantity.unit : "") + when;
       }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
+      if (resource.valueString) return name + ": " + resource.valueString + when;
+      if (resource.valueCodeableConcept) return name + ": " + codeText(resource.valueCodeableConcept) + when;
+      if (resource.component && resource.component.length) return name + ": see details in the shared summary" + when;
+      return name + ": no value recorded" + when;
     }
 
     function formatName(patient) {
