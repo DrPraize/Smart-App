@@ -113,6 +113,7 @@ Key functions: `loadSummary()`, `search()`, `loadMeasurements()`, `medicationNam
   - A measurement with no result shows *"Not recorded"* and *"No result in this record"*; a failed measurement search shows *"Unavailable"*.
   - Results with no single value say so (for example, panels are marked "see details in the shared summary").
   - Medication requests with no name are counted ("N more with no name recorded") rather than hidden.
+- **Shared-sandbox safeguard:** for measurements and results, the app prefers observations the source system categorized (for example `vital-signs` or `laboratory`). Uncategorized entries, such as test values other sandbox users add, are shown only if nothing categorized exists for that test.
 - **Incomplete lists are flagged:** if more than 500 records of a type exist, the list shows a warning that it may be incomplete.
 - **About this summary notice** on every load: synthetic data, only what the sandbox returned, missing does not mean it does not apply, not for treatment decisions.
 - **Data limitations:** the app shows what the record says. For example, Synthea data marks some one-time hospital medications as "active", and the app reports that status as recorded.

@@ -188,7 +188,7 @@
           + "&code=" + encodeURIComponent(codes) + "&_sort=-date&_count=100")
         .then(function (bundle) {
           var items = ((bundle && bundle.entry) || []).map(function (e) { return e.resource; }).filter(Boolean);
-          items.sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
+          items.sort(byQualityThenDate);
           var found = {};
           MEASURES.forEach(function (m) {
             found[m.key] = items.filter(function (o) { return hasCode(o, m.codes); })[0] || null;
@@ -196,6 +196,19 @@
           return found;
         })
         .catch(function () { return { failed: true }; });
+    }
+
+    // Prefer observations the source system categorized (vital-signs, laboratory, ...).
+    // The public sandbox is shared, and uncategorized entries added by other testers
+    // are used only when nothing categorized exists for that test.
+    function hasCategory(obs) {
+      return !!(obs.category && obs.category.length);
+    }
+
+    function byQualityThenDate(a, b) {
+      var qa = hasCategory(a) ? 1 : 0, qb = hasCategory(b) ? 1 : 0;
+      if (qa !== qb) return qb - qa;
+      return obsDate(b).localeCompare(obsDate(a));
     }
 
     function hasCode(obs, codes) {
@@ -278,7 +291,14 @@
       fillList("medications", activeMeds, medName, "No active medications in this record.");
       fillPast("past-medications", pastMeds, medName, "Past medications");
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); }, "No immunizations in this record.");
-      var newestFirst = data.results.slice().sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
+      // Pick the best entry per test (categorized, then newest), then list tests newest first.
+      var best = {};
+      data.results.slice().sort(byQualityThenDate).forEach(function (o) {
+        var k = codeText(o.code).toLowerCase();
+        if (k && !best[k]) best[k] = o;
+      });
+      var newestFirst = Object.keys(best).map(function (k) { return best[k]; })
+        .sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
       copyFlags(data.results, newestFirst);
       fillList("results", newestFirst, resultLine, "No other results in this record.", function (item) { return codeText(item.code); });
     }
@@ -408,7 +428,7 @@
       var medications = data.medications.map(entry);
       var immunizations = data.immunizations.map(entry);
       var latest = {};
-      data.results.slice().sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); })
+      data.results.slice().sort(byQualityThenDate)
         .forEach(function (o) { var k = codeText(o.code); if (k && !latest[k]) latest[k] = o; });
       var results = Object.keys(latest).map(function (k) { return entry(latest[k]); });
       var medicationResources = (data.medicationResources || []).map(entry);
