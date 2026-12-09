@@ -38,6 +38,8 @@
   <main>
     <h1>My summary</h1>
 
+    <p id="loading" class="muted" hidden role="status">Loading your record from the SMART sandbox…</p>
+
     <section id="signed-out">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
       <ul>
@@ -96,11 +98,20 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
 
+    // Loading state: after the sandbox redirects back, hide the sign-in text
+    // and show a message until the record has been fetched.
+    if (cameBackFromAuth) {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("loading").hidden = false;
+    }
+
     FHIR.oauth2.ready()
       .then(loadSummary)
       .then(showSummary)
       .catch(function (error) {
+        document.getElementById("loading").hidden = true;
         if (cameBackFromAuth) showError(error);
+        else document.getElementById("signed-out").hidden = false;
       });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
@@ -242,6 +253,7 @@
 
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
+      document.getElementById("loading").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
       document.getElementById("patient-name").textContent = formatName(patient);
