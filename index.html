@@ -281,6 +281,10 @@
       var pastProblems = data.problems.filter(function (c) { return conditionStatus(c) === "resolved" || conditionStatus(c) === "inactive"; });
       var activeMeds = data.medications.filter(function (m) { return m.status === "active" || m.status === "on-hold"; });
       var pastMeds = data.medications.filter(function (m) { return !(m.status === "active" || m.status === "on-hold"); });
+      // An item that is still active is not repeated in the past list
+      // (for example an older, completed prescription of the same drug).
+      pastProblems = notIn(pastProblems, activeProblems, function (item) { return codeText(item.code); });
+      pastMeds = notIn(pastMeds, activeMeds, medName);
       copyFlags(data.problems, activeProblems);
       copyFlags(data.medications, activeMeds);
 
@@ -301,6 +305,12 @@
         .sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
       copyFlags(data.results, newestFirst);
       fillList("results", newestFirst, resultLine, "No other results in this record.", function (item) { return codeText(item.code); });
+    }
+
+    function notIn(items, current, label) {
+      var names = {};
+      current.forEach(function (item) { names[(label(item) || "").toLowerCase()] = true; });
+      return items.filter(function (item) { return !names[(label(item) || "").toLowerCase()]; });
     }
 
     function copyFlags(from, to) {
