@@ -28,6 +28,38 @@
     .welcome li { margin-bottom: 0.35rem; }
     .cta { display: inline-block; background: #1f5fa8; color: #fff; text-decoration: none; font-weight: 600; padding: 0.65rem 1.2rem; border-radius: 8px; }
     .cta:hover { background: #184d88; }
+    /* Summary page */
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.25rem 1rem; margin-top: 0.5rem; }
+    .eyebrow { margin: 0; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #14a38b; }
+    .page-head h1 { margin: 0.1rem 0 0; font-size: 1.7rem; color: #1f3864; }
+    .updated { margin: 0; font-size: 0.85rem; color: #4a5866; }
+    .patient-card { display: flex; align-items: center; gap: 1.1rem; border-top: 4px solid #1f3864; }
+    .avatar { flex: 0 0 auto; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: #1f3864; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.15rem; }
+    .facts { flex: 1; display: grid; grid-template-columns: 1.6fr 0.8fr 1.2fr 0.8fr; gap: 0.6rem 1rem; margin: 0; }
+    .facts dt { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #5b6b7b; }
+    .facts dd { margin: 0.1rem 0 0; font-size: 1.08rem; font-weight: 600; color: #1d2733; }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.4rem; }
+    .card-head h2 { margin: 0; }
+    .card-head .hint { font-size: 0.82rem; color: #5b6b7b; }
+    .count { display: inline-block; min-width: 1.6rem; text-align: center; font-size: 0.78rem; font-weight: 700; color: #1f3864; background: #e3ecf6; border-radius: 999px; padding: 0.1rem 0.5rem; }
+    .count:empty { display: none; }
+    .sub { margin: 0.6rem 0 0.2rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #14a38b; }
+    ul.rows { list-style: none; padding: 0; margin: 0; }
+    ul.rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid #edf1f5; }
+    ul.rows li:last-child { border-bottom: 0; }
+    .row-name { flex: 1 1 auto; }
+    .row-meta { flex: 0 0 auto; text-align: right; font-size: 0.85rem; color: #5b6b7b; white-space: nowrap; }
+    .row-value { font-weight: 600; color: #1d2733; margin-right: 0.6rem; }
+    ul.rows li.muted, ul.rows li.warn { display: block; font-size: 0.9rem; }
+    .vital { border-top: 3px solid #14a38b; }
+    .notice { display: flex; gap: 0.75rem; align-items: flex-start; }
+    .notice .icon { flex: 0 0 auto; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #c98a00; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; margin-top: 0.15rem; }
+    .card.share { border: 2px solid #1f5fa8; background: #f5f9fe; }
+    .share #share { background: #1f5fa8; color: #fff; border: 0; border-radius: 8px; padding: 0.6rem 1.1rem; font-weight: 600; cursor: pointer; }
+    .share #share:hover { background: #184d88; }
+    .share #qr { background: #fff; padding: 0.75rem; border-radius: 10px; width: fit-content; }
+    #sign-out { color: #2e5f8a; font-size: 0.9rem; }
+    @media (max-width: 34rem) { .facts { grid-template-columns: 1fr 1fr; } .patient-card { flex-direction: column; align-items: flex-start; } ul.rows li { flex-direction: column; gap: 0.1rem; } .row-meta { text-align: left; white-space: normal; } }
     footer { max-width: 46rem; margin: 2rem auto; padding: 1rem; border-top: 1px solid #dde3ea; font-size: 0.85rem; color: #4a5866; }
     footer a { color: #2e5f8a; }
     section { margin-top: 1rem; }
@@ -89,40 +121,69 @@
     </section>
 
     <section id="record" hidden>
-      <h1>My summary</h1>
-      <div class="card">
-        <p class="patient-name" id="patient-name"></p>
-        <p id="identity" class="muted"></p>
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Patient summary</p>
+          <h1>My health record</h1>
+        </div>
+        <p class="updated" id="updated"></p>
+      </div>
+
+      <div class="card patient-card">
+        <div class="avatar" id="avatar" aria-hidden="true"></div>
+        <dl class="facts">
+          <div><dt>Name</dt><dd id="patient-name"></dd></div>
+          <div><dt>Sex</dt><dd id="p-sex"></dd></div>
+          <div><dt>Birth date</dt><dd id="p-birth"></dd></div>
+          <div><dt>Age</dt><dd id="p-age"></dd></div>
+        </dl>
       </div>
 
       <div class="notice" id="about">
-        <p><strong>About this summary.</strong> It shows synthetic test data from the SMART Health IT sandbox, not a real patient. It lists only what the sandbox returned for this patient.</p>
-        <p>If something is not listed, it was not found in this record. That does not mean it does not apply. This view is for review and sharing, not for making treatment decisions.</p>
+        <span class="icon" aria-hidden="true">i</span>
+        <div>
+          <p><strong>About this summary.</strong> It shows synthetic test data from the SMART Health IT sandbox, not a real patient. It lists only what the sandbox returned for this patient.</p>
+          <p>If something is not listed, it was not found in this record. That does not mean it does not apply. This view is for review and sharing, not for making treatment decisions.</p>
+        </div>
       </div>
 
       <div class="card">
-        <h2>Key measurements</h2>
+        <div class="card-head"><h2>Key measurements</h2><span class="hint">Latest recorded values</span></div>
         <div class="vitals" id="vitals"></div>
       </div>
 
       <div class="grid">
-        <div class="card"><h2>Medications</h2><p class="status">Active</p><ul id="medications"></ul>
-          <details id="past-medications-box" hidden><summary id="past-medications-label">Past medications</summary><ul id="past-medications"></ul></details></div>
-        <div class="card"><h2>Allergies</h2><ul id="allergies"></ul></div>
-        <div class="card"><h2>Problems</h2><p class="status">Active</p><ul id="problems"></ul>
-          <details id="past-problems-box" hidden><summary id="past-problems-label">Resolved problems</summary><ul id="past-problems"></ul></details></div>
-        <div class="card"><h2>Immunizations</h2><ul id="immunizations"></ul></div>
+        <div class="card">
+          <div class="card-head"><h2>Medications</h2><span class="count" id="medications-count"></span></div>
+          <p class="sub">Active</p>
+          <ul class="rows" id="medications"></ul>
+          <details id="past-medications-box" hidden><summary id="past-medications-label">Past medications</summary><ul class="rows" id="past-medications"></ul></details>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Allergies</h2><span class="count" id="allergies-count"></span></div>
+          <ul class="rows" id="allergies"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Problems</h2><span class="count" id="problems-count"></span></div>
+          <p class="sub">Active</p>
+          <ul class="rows" id="problems"></ul>
+          <details id="past-problems-box" hidden><summary id="past-problems-label">Resolved problems</summary><ul class="rows" id="past-problems"></ul></details>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Immunizations</h2><span class="count" id="immunizations-count"></span></div>
+          <ul class="rows" id="immunizations"></ul>
+        </div>
       </div>
 
       <div class="card">
-        <h2>Other results</h2>
-        <p class="status">Most recent value for each test, newest first.</p>
-        <ul id="results"></ul>
+        <div class="card-head"><h2>Other results</h2><span class="hint">Latest value for each test, newest first</span></div>
+        <ul class="rows" id="results"></ul>
       </div>
 
-      <section class="card">
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+      <section class="card share">
+        <div class="card-head"><h2>Share with a clinic</h2></div>
+        <p>Create a SMART Health Link: an encrypted copy of this summary that a clinic opens by scanning one QR code, instead of handing you a clipboard.</p>
+        <p class="muted">For this course the encrypted file is hosted on a public demo server, with synthetic data only.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
@@ -274,7 +335,7 @@
       }
       var q = obs.valueQuantity;
       if (!q || q.value == null) return "Not recorded";
-      var unit = q.unit || q.code || "";
+      var unit = displayUnit(q.unit || q.code || "");
       return (Math.round(q.value * 10) / 10) + (unit ? " " + unit : "");
     }
 
@@ -315,12 +376,13 @@
       document.getElementById("loading").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
-      document.getElementById("patient-name").textContent = formatName(patient);
-      document.getElementById("identity").textContent = [
-        patient.gender || "gender not recorded",
-        patient.birthDate ? "born " + formatDate(patient.birthDate) : "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
+      var name = formatName(patient);
+      document.getElementById("patient-name").textContent = name;
+      document.getElementById("avatar").textContent = initials(name);
+      document.getElementById("p-sex").textContent = patient.gender ? capitalize(patient.gender) : "Not recorded";
+      document.getElementById("p-birth").textContent = patient.birthDate ? formatDate(patient.birthDate) : "Not recorded";
+      document.getElementById("p-age").textContent = formatAge(patient.birthDate) || "Not recorded";
+      document.getElementById("updated").textContent = "Retrieved " + formatDate(new Date().toISOString().slice(0, 10)) + " from the SMART Health IT sandbox";
       showMeasurements(data.measurements);
       var medName = function (item) { return medicationName(item, data.medicationResources); };
       var activeProblems = data.problems.filter(function (c) { return conditionStatus(c) !== "resolved" && conditionStatus(c) !== "inactive"; });
@@ -334,13 +396,24 @@
       copyFlags(data.problems, activeProblems);
       copyFlags(data.medications, activeMeds);
 
-      fillList("problems", activeProblems, function (item) { return codeText(item.code); }, "No active problems in this record.");
-      fillPast("past-problems", pastProblems, function (item) { return codeText(item.code); }, "Resolved problems");
+      var problemName = function (item) { return cleanTerm(codeText(item.code)); };
+      var since = function (date) { return date ? "since " + monthYear(date) : ""; };
+      fillList("problems", activeProblems, problemName, "No active problems in this record.", null,
+        function (c) { return since(c.onsetDateTime || c.recordedDate); });
+      fillPast("past-problems", pastProblems, problemName, "Resolved problems",
+        function (c) { return c.abatementDateTime ? "resolved " + monthYear(c.abatementDateTime) : "resolved"; });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); },
-        "No allergy records were returned. This does not mean the patient has no allergies; confirm with the patient.");
-      fillList("medications", activeMeds, medName, "No active medications in this record.");
-      fillPast("past-medications", pastMeds, medName, "Past medications");
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); }, "No immunizations in this record.");
+        "No allergy records were returned. This does not mean the patient has no allergies; confirm with the patient.", null,
+        function (a) { return a.criticality ? capitalize(a.criticality) + " criticality" : ""; });
+      fillList("medications", activeMeds, medName, "No active medications in this record.", null,
+        function (m) { return since(m.authoredOn); });
+      fillPast("past-medications", pastMeds, medName, "Past medications",
+        function (m) { return capitalize(m.status || "") + (m.authoredOn ? ", " + monthYear(m.authoredOn) : ""); });
+      var immsNewest = data.immunizations.slice().sort(function (a, b) { return (b.occurrenceDateTime || "").localeCompare(a.occurrenceDateTime || ""); });
+      copyFlags(data.immunizations, immsNewest);
+      fillList("immunizations", immsNewest, function (item) { return codeText(item.vaccineCode); }, "No immunizations in this record.", null,
+        function (i) { return i.occurrenceDateTime ? "last " + monthYear(i.occurrenceDateTime) : ""; });
+
       // Pick the best entry per test (categorized, then newest), then list tests newest first.
       var best = {};
       data.results.slice().sort(byQualityThenDate).forEach(function (o) {
@@ -350,7 +423,8 @@
       var newestFirst = Object.keys(best).map(function (k) { return best[k]; })
         .sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
       copyFlags(data.results, newestFirst);
-      fillList("results", newestFirst, resultLine, "No other results in this record.", function (item) { return codeText(item.code); });
+      fillList("results", newestFirst, function (o) { return codeText(o.code); }, "No other results in this record.", null,
+        function (o) { return { value: resultValue(o), meta: obsDate(o) ? formatDate(obsDate(o)) : "" }; });
     }
 
     function notIn(items, current, label) {
@@ -373,7 +447,7 @@
 
     // emptyText is shown only when the request worked and returned nothing.
     // dedupeKey (optional) decides which entries count as the same item.
-    function fillList(id, items, label, emptyText, dedupeKey) {
+    function fillList(id, items, label, emptyText, dedupeKey, meta) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (items.failed) {
@@ -394,22 +468,85 @@
         var keyText = (dedupeKey ? dedupeKey(item) : text).toLowerCase();
         if (seen[keyText]) return;
         seen[keyText] = true;
-        var li = document.createElement("li");
-        li.textContent = text;
-        list.appendChild(li);
+        list.appendChild(row(text, meta ? meta(item) : ""));
         shown += 1;
       });
+      var badge = document.getElementById(id + "-count");
+      if (badge) badge.textContent = shown ? String(shown) : "";
       if (unnamed) addNote(list, unnamed + " more with no name recorded");
       if (items.truncated) addNote(list, "More records exist than this app loads; the list may be incomplete.", "warn");
       return shown;
     }
 
-    function fillPast(id, items, label, title) {
+    function fillPast(id, items, label, title, meta) {
       var box = document.getElementById(id + "-box");
       if (!items.length) { box.hidden = true; return; }
-      var shown = fillList(id, items, label, "");
+      var shown = fillList(id, items, label, "", null, meta);
       document.getElementById(id + "-label").textContent = title + " (" + shown + ")";
       box.hidden = false;
+    }
+
+    // One list row: name on the left; value and/or date on the right. Text only (no HTML).
+    function row(name, info) {
+      var li = document.createElement("li");
+      var left = document.createElement("span");
+      left.className = "row-name";
+      left.textContent = name;
+      li.appendChild(left);
+      var value = info && typeof info === "object" ? info.value : "";
+      var metaText = info && typeof info === "object" ? info.meta : info;
+      if (value || metaText) {
+        var right = document.createElement("span");
+        right.className = "row-meta";
+        if (value) {
+          var v = document.createElement("span");
+          v.className = "row-value";
+          v.textContent = value;
+          right.appendChild(v);
+        }
+        if (metaText) right.appendChild(document.createTextNode(metaText));
+        li.appendChild(right);
+      }
+      return li;
+    }
+
+    // "Viral sinusitis (disorder)" -> "Viral sinusitis": drop the SNOMED tag for patients.
+    function cleanTerm(text) {
+      return (text || "").replace(/\s*\((disorder|finding|situation|procedure|morphologic abnormality|event)\)$/i, "");
+    }
+
+    function capitalize(text) {
+      return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+    }
+
+    function initials(name) {
+      return (name || "").split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); })
+        .filter(function (c, i, all) { return i === 0 || i === all.length - 1; }).join("").toUpperCase();
+    }
+
+    function monthYear(value) {
+      var parts = (value || "").slice(0, 10).split("-");
+      if (parts.length < 2) return value || "";
+      var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return months[Number(parts[1]) - 1] + " " + parts[0];
+    }
+
+    // Display units the way patients read them.
+    function displayUnit(unit) {
+      var map = { "Cel": "°C", "{score}": "", "kg/m2": "kg/m²", "10*3/uL": "×10³/µL", "10*6/uL": "×10⁶/µL", "{INR}": "", "[lb_av]": "lb", "[in_i]": "in" };
+      return Object.prototype.hasOwnProperty.call(map, unit) ? map[unit] : unit;
+    }
+
+    function resultValue(resource) {
+      var q = resource.valueQuantity;
+      if (q && q.value != null) {
+        var unit = displayUnit(q.unit || q.code || "");
+        return (Math.round(q.value * 100) / 100) + (unit ? " " + unit : "");
+      }
+      if (resource.valueString) return resource.valueString;
+      if (resource.valueCodeableConcept) return cleanTerm(codeText(resource.valueCodeableConcept));
+      if (resource.component && resource.component.length) return "Panel: see shared summary";
+      return "No value";
     }
 
     function conditionStatus(condition) {
@@ -553,19 +690,6 @@
       var id = ref.split("/").pop();
       var med = (medications || []).filter(function (m) { return m.id === id; })[0];
       return med ? codeText(med.code) : "";
-    }
-
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      var when = obsDate(resource) ? " (" + formatDate(obsDate(resource)) + ")" : "";
-      if (quantity && quantity.value != null) {
-        return name + ": " + (Math.round(quantity.value * 100) / 100) + (quantity.unit ? " " + quantity.unit : "") + when;
-      }
-      if (resource.valueString) return name + ": " + resource.valueString + when;
-      if (resource.valueCodeableConcept) return name + ": " + codeText(resource.valueCodeableConcept) + when;
-      if (resource.component && resource.component.length) return name + ": see details in the shared summary" + when;
-      return name + ": no value recorded" + when;
     }
 
     function formatName(patient) {

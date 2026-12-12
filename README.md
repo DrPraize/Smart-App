@@ -61,7 +61,7 @@ To start again, click **Sign out** at the bottom of the page; it returns to the 
 - **Complete data:** the starter read only the first 20 records of each type. The app now pages through results (up to 500 per type) and warns if more exist. For the default patient that means 43 conditions, 48 medication requests, and 175 observations instead of 20 each.
 - **Named medications:** requests that only reference a Medication resource were shown as "Medication". The app now requests `_include=MedicationRequest:medication` and shows the real drug name.
 - **Its own identity:** an app name, tagline, welcome page, and author credit instead of the starter's generic labels.
-- **Readable presentation:** patient name as a header, birth date written out (July 16, 1963), each item listed once, results shown as the latest value per test with its date, newest first, and a card layout that works on a phone.
+- **Readable presentation:** a patient card (name, sex, birth date, age), measurement tiles, section cards with counts, and rows that show each item once with its start, resolution, or result date. Dates are written out (July 16, 1963), SNOMED tags such as "(disorder)" are removed from problem names, units are shown the way patients read them (°C, kg/m²), and the layout works on a phone.
 - **Honest missing-data handling** (see Requirement 4) and a loading state.
 
 The IPS builder and SMART Health Link feature came with the starter. I kept them and updated the IPS to include the referenced Medication resources and the latest result for each test.
