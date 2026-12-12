@@ -3,13 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Health Summary | by Dr. George Komolafe</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; line-height: 1.45; }
     main { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
     h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+    .brand { background: #1f3864; color: #fff; }
+    .brand-inner { max-width: 46rem; margin: 0 auto; padding: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+    .brand-name { font-size: 1.35rem; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+    .brand-tag { margin: 0; font-size: 0.92rem; color: #d6e2f3; }
+    .welcome h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
+    .welcome ul { margin: 0.75rem 0 1rem; }
+    .welcome li { margin-bottom: 0.35rem; }
+    .cta { display: inline-block; background: #1f5fa8; color: #fff; text-decoration: none; font-weight: 600; padding: 0.65rem 1.2rem; border-radius: 8px; }
+    .cta:hover { background: #184d88; }
+    footer { max-width: 46rem; margin: 2rem auto; padding: 1rem; border-top: 1px solid #dde3ea; font-size: 0.85rem; color: #4a5866; }
+    footer a { color: #2e5f8a; }
     section { margin-top: 1rem; }
     .card { background: #fff; border: 1px solid #dde3ea; border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem; }
     h2 { font-size: 1.05rem; margin: 0 0 0.5rem; }
@@ -35,20 +46,30 @@
   </style>
 </head>
 <body>
+  <header class="brand">
+    <div class="brand-inner">
+      <p class="brand-name">My Health Summary</p>
+      <p class="brand-tag">Your record, clearly organized and ready to share</p>
+    </div>
+  </header>
   <main>
-    <h1>My summary</h1>
 
     <p id="loading" class="muted" hidden role="status">Loading your record from the SMART sandbox…</p>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+    <section id="signed-out" class="card welcome">
+      <h2>Welcome to My Health Summary</h2>
+      <p>A patient-facing SMART on FHIR app. Sign in securely, see what is current in your health record at a glance, and share it with a clinic by QR code instead of filling out another clipboard.</p>
       <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
+        <li><strong>Key measurements</strong> with dates: height, blood pressure, HDL, and LDL</li>
+        <li><strong>Active and past</strong> medications and problems, clearly separated</li>
+        <li><strong>One-click sharing</strong> as an encrypted SMART Health Link and QR code</li>
       </ul>
+      <p><a class="cta" href="./launch.html">Sign in with SMART</a></p>
+      <p class="muted">Uses the SMART Health IT sandbox with synthetic patients only. <a href="./health.html">Health check</a></p>
     </section>
 
     <section id="record" hidden>
+      <h1>My summary</h1>
       <div class="card">
         <p class="patient-name" id="patient-name"></p>
         <p id="identity" class="muted"></p>
@@ -93,6 +114,11 @@
 
     <p id="error" class="error" hidden></p>
   </main>
+  <footer>
+    Built by <strong>Dr. George Komolafe</strong> for HL7 Break the Code, Fall 2026.
+    Synthetic data only; not for clinical decisions.
+    <a href="https://github.com/DrPraize/Smart-App">Source code and README</a>
+  </footer>
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");

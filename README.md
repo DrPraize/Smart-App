@@ -4,7 +4,8 @@ HL7 Break the Code, Fall 2026 credential project by Dr. George Komolafe ([@DrPra
 
 A patient signs in through the SMART Health IT R4 sandbox and sees a clear summary of their own record: key measurements, active and past medications, active and resolved problems, allergies, immunizations, and recent results. With one click the patient can turn that summary into an International Patient Summary (IPS), encrypt it, and share it as a SMART Health Link and QR code, so a clinic can read their history instead of handing them a clipboard.
 
-- **App (start here):** https://drpraize.github.io/Smart-App/launch.html
+- **App (start here):** https://drpraize.github.io/Smart-App/ (welcome page with a **Sign in with SMART** button)
+- **Direct sign-in link:** https://drpraize.github.io/Smart-App/launch.html
 - **Repository:** https://github.com/DrPraize/Smart-App
 - **Starter app:** forked from [samoanGuy7/Smart-App](https://github.com/samoanGuy7/Smart-App)
 
@@ -14,8 +15,8 @@ All data is synthetic. No real patient information is used.
 
 ## Launch instructions
 
-1. Open **https://drpraize.github.io/Smart-App/launch.html** in a desktop or mobile browser.
-2. The page redirects to the **SMART Health IT sandbox Patient Login** (launch.smarthealthit.org). No settings need to be entered: the sandbox, launch mode, and patient context are configured in `launch.html`.
+1. Open **https://drpraize.github.io/Smart-App/** in a desktop or mobile browser. The My Health Summary welcome page appears; click **Sign in with SMART**. (Opening `launch.html` directly does the same.)
+2. The browser goes to the **SMART Health IT sandbox Patient Login** (launch.smarthealthit.org). No settings need to be entered: the sandbox, launch mode, and patient context are configured in `launch.html`.
    - **Sandbox:** SMART Health IT R4 sandbox.
    - **Launch mode:** patient standalone launch.
 3. Keep the default patient, **Mr. Bret Abdul Hayes**, or choose another sample patient from the dropdown. The password box is for demonstration only; leave it empty (the sandbox accepts any password).
@@ -27,12 +28,12 @@ All data is synthetic. No real patient information is used.
 
 **To test the sharing feature:** scroll to SMART Health Link, click **Create health link**, wait for the QR code, then scan it with a phone camera or open the link shown under it. The SMART Health Card Viewer opens and shows the International Patient Summary.
 
-To start again, click **Sign out** at the bottom of the page, then reopen `launch.html`.
+To start again, click **Sign out** at the bottom of the page; it returns to the welcome page.
 
 | Page | Purpose |
 | --- | --- |
 | `launch.html` | Starts the SMART standalone launch (`FHIR.oauth2.authorize()`) |
-| `index.html` | Redirect target. Completes authorization (`FHIR.oauth2.ready()`), reads FHIR data, shows the summary, builds the IPS and SMART Health Link |
+| `index.html` | Welcome page when signed out, and the redirect target. Completes authorization (`FHIR.oauth2.ready()`), reads FHIR data, shows the summary, builds the IPS and SMART Health Link |
 | `health.html` | Static hosting check only |
 | `launch/launch.html` | Optional patient browser from the starter app; not used in the demo |
 | `prompts/` | Course prompt used for the Week 9 changes |
@@ -53,6 +54,7 @@ To start again, click **Sign out** at the bottom of the page, then reopen `launc
 - **Active versus past:** Problems are split by `Condition.clinicalStatus` (active vs. resolved/inactive); Medications by `MedicationRequest.status` (active/on-hold vs. completed/stopped). Past items sit in a collapsible list with a count.
 - **Complete data:** the starter read only the first 20 records of each type. The app now pages through results (up to 500 per type) and warns if more exist. For the default patient that means 43 conditions, 48 medication requests, and 175 observations instead of 20 each.
 - **Named medications:** requests that only reference a Medication resource were shown as "Medication". The app now requests `_include=MedicationRequest:medication` and shows the real drug name.
+- **Its own identity:** an app name, tagline, welcome page, and author credit instead of the starter's generic labels.
 - **Readable presentation:** patient name as a header, birth date written out (July 16, 1963), each item listed once, results shown as the latest value per test with its date, newest first, and a card layout that works on a phone.
 - **Honest missing-data handling** (see Requirement 4) and a loading state.
 
