@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Health Summary | by Dr. George Komolafe</title>
+  <title>PocketChart | by Dr. George Komolafe</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -11,8 +12,16 @@
     main { max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
     h1 { font-size: 1.6rem; margin: 0 0 1rem; }
     .brand { background: #1f3864; color: #fff; }
-    .brand-inner { max-width: 46rem; margin: 0 auto; padding: 1rem; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
-    .brand-name { font-size: 1.35rem; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+    .brand-inner { max-width: 46rem; margin: 0 auto; padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+    .brand-name { font-size: 1.35rem; font-weight: 700; margin: 0; letter-spacing: 0.01em; display: flex; align-items: center; gap: 0.5rem; }
+    .brand-name img { width: 34px; height: 34px; background: #fff; border-radius: 8px; padding: 2px; }
+    .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; background: #e9f1f8; border: 1px solid #d3e0ee; border-radius: 16px; padding: 1.75rem; }
+    .hero img { width: 150px; height: 150px; flex: 0 0 auto; }
+    .hero-text { flex: 1 1 16rem; }
+    .hero-name { font-size: 2.2rem; font-weight: 800; color: #1f3864; margin: 0; letter-spacing: 0.01em; }
+    .hero-tag { font-size: 1.4rem; font-weight: 700; color: #1f3864; margin: 0.35rem 0; line-height: 1.25; }
+    .hero-sub { font-size: 1.02rem; color: #3b4a5a; margin: 0 0 1rem; }
+    .byline { font-size: 0.9rem; color: #4a5866; margin: 0.75rem 0 0; }
     .brand-tag { margin: 0; font-size: 0.92rem; color: #d6e2f3; }
     .welcome h2 { font-size: 1.4rem; margin-bottom: 0.4rem; }
     .welcome ul { margin: 0.75rem 0 1rem; }
@@ -48,24 +57,35 @@
 <body>
   <header class="brand">
     <div class="brand-inner">
-      <p class="brand-name">My Health Summary</p>
-      <p class="brand-tag">Your record, clearly organized and ready to share</p>
+      <p class="brand-name"><img src="logo.svg" alt="">PocketChart</p>
+      <p class="brand-tag">Your health record, in your pocket</p>
     </div>
   </header>
   <main>
 
     <p id="loading" class="muted" hidden role="status">Loading your record from the SMART sandbox…</p>
 
-    <section id="signed-out" class="card welcome">
-      <h2>Welcome to My Health Summary</h2>
+    <section id="signed-out" class="welcome">
+      <div class="hero">
+        <img src="logo.svg" alt="PocketChart logo">
+        <div class="hero-text">
+          <p class="hero-name">PocketChart</p>
+          <p class="hero-tag">Your health record, in your pocket.</p>
+          <p class="hero-sub">One clear summary of what is current, shared with a clinic in a single scan. No more clipboard.</p>
+          <p><a class="cta" href="./launch.html">Sign in with SMART</a></p>
+          <p class="byline">Built by Dr. George Komolafe</p>
+        </div>
+      </div>
+      <div class="card">
+      <h2>What PocketChart does</h2>
       <p>A patient-facing SMART on FHIR app. Sign in securely, see what is current in your health record at a glance, and share it with a clinic by QR code instead of filling out another clipboard.</p>
       <ul>
         <li><strong>Key measurements</strong> with dates: height, blood pressure, HDL, and LDL</li>
         <li><strong>Active and past</strong> medications and problems, clearly separated</li>
         <li><strong>One-click sharing</strong> as an encrypted SMART Health Link and QR code</li>
       </ul>
-      <p><a class="cta" href="./launch.html">Sign in with SMART</a></p>
       <p class="muted">Uses the SMART Health IT sandbox with synthetic patients only. <a href="./health.html">Health check</a></p>
+      </div>
     </section>
 
     <section id="record" hidden>
@@ -477,7 +497,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: "PocketChart (Dr. George Komolafe)" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),

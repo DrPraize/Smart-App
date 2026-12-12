@@ -1,4 +1,8 @@
-# My Health Summary: a patient-facing SMART on FHIR app
+<p align="center"><img src="logo.svg" width="120" alt="PocketChart logo"></p>
+
+# PocketChart
+
+**Your health record, in your pocket.** A patient-facing SMART on FHIR app.
 
 HL7 Break the Code, Fall 2026 credential project by Dr. George Komolafe ([@DrPraize](https://github.com/DrPraize)).
 
@@ -15,7 +19,7 @@ All data is synthetic. No real patient information is used.
 
 ## Launch instructions
 
-1. Open **https://drpraize.github.io/Smart-App/** in a desktop or mobile browser. The My Health Summary welcome page appears; click **Sign in with SMART**. (Opening `launch.html` directly does the same.)
+1. Open **https://drpraize.github.io/Smart-App/** in a desktop or mobile browser. The PocketChart welcome page appears; click **Sign in with SMART**. (Opening `launch.html` directly does the same.)
 2. The browser goes to the **SMART Health IT sandbox Patient Login** (launch.smarthealthit.org). No settings need to be entered: the sandbox, launch mode, and patient context are configured in `launch.html`.
    - **Sandbox:** SMART Health IT R4 sandbox.
    - **Launch mode:** patient standalone launch.
@@ -35,6 +39,8 @@ To start again, click **Sign out** at the bottom of the page; it returns to the 
 | `launch.html` | Starts the SMART standalone launch (`FHIR.oauth2.authorize()`) |
 | `index.html` | Welcome page when signed out, and the redirect target. Completes authorization (`FHIR.oauth2.ready()`), reads FHIR data, shows the summary, builds the IPS and SMART Health Link |
 | `health.html` | Static hosting check only |
+| `logo.svg` | PocketChart logo (also the browser tab icon) |
+| `docs/social-preview.png` | Repository social preview image |
 | `launch/launch.html` | Optional patient browser from the starter app; not used in the demo |
 | `prompts/` | Course prompt used for the Week 9 changes |
 
