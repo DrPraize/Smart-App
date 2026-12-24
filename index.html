@@ -256,6 +256,12 @@
           results: rows[5],
           measurements: rows[6]
         };
+        // Records marked refuted, entered-in-error or cancelled are not valid
+        // health information (FHIR status modifiers), so they are left out.
+        ["problems", "allergies", "medications", "immunizations", "results"].forEach(function (k) {
+          var list = summary[k], kept = list.filter(function (r) { return !isVoid(r); });
+          kept.failed = list.failed; kept.truncated = list.truncated; summary[k] = kept;
+        });
         // Keep the section-level flags (failed / truncated) on the filtered list.
         summary.medications.failed = rows[3].failed;
         summary.medications.truncated = rows[3].truncated;
@@ -294,7 +300,7 @@
       return client.request("Observation?patient=" + encodeURIComponent(patientId)
           + "&code=" + encodeURIComponent(codes) + "&_sort=-date&_count=100")
         .then(function (bundle) {
-          var items = ((bundle && bundle.entry) || []).map(function (e) { return e.resource; }).filter(Boolean);
+          var items = ((bundle && bundle.entry) || []).map(function (e) { return e.resource; }).filter(function (o) { return o && !isVoid(o); });
           items.sort(byQualityThenDate);
           var found = {};
           MEASURES.forEach(function (m) {
@@ -352,7 +358,7 @@
         var failed = found && found.failed;
         var box = document.createElement("div");
         box.className = "vital";
-        [["label", m.label], ["value", failed ? "Unavailable" : measureValue(m.key, obs)], ["date", failed ? "Could not load" : (obs ? formatDate(obsDate(obs)) : "No result in this record")]]
+        [["label", m.label], ["value", failed ? "Unavailable" : measureValue(m.key, obs)], ["date", failed ? "Could not load" : (obs ? formatDate(obsDate(obs)) + ageNote(obsDate(obs)) : "No result in this record")]]
           .forEach(function (part) {
             var el = document.createElement("div");
             el.className = part[0];
@@ -396,13 +402,16 @@
       copyFlags(data.problems, activeProblems);
       copyFlags(data.medications, activeMeds);
 
-      var problemName = function (item) { return cleanTerm(codeText(item.code)); };
+      var problemName = function (item) {
+        var v = verification(item);
+        return cleanTerm(codeText(item.code)) + (v === "provisional" || v === "differential" ? " (not yet confirmed)" : "");
+      };
       var since = function (date) { return date ? "since " + monthYear(date) : ""; };
       fillList("problems", activeProblems, problemName, "No active problems in this record.", null,
         function (c) { return since(c.onsetDateTime || c.recordedDate); });
       fillPast("past-problems", pastProblems, problemName, "Resolved problems",
         function (c) { return c.abatementDateTime ? "resolved " + monthYear(c.abatementDateTime) : "resolved"; });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); },
+      fillList("allergies", data.allergies, function (item) { return codeText(item.code) + (verification(item) === "unconfirmed" ? " (not yet confirmed)" : ""); },
         "No allergy records were returned. This does not mean the patient has no allergies; confirm with the patient.", null,
         function (a) { return a.criticality ? capitalize(a.criticality) + " criticality" : ""; });
       fillList("medications", activeMeds, medName, "No active medications in this record.", null,
@@ -424,7 +433,7 @@
         .sort(function (a, b) { return obsDate(b).localeCompare(obsDate(a)); });
       copyFlags(data.results, newestFirst);
       fillList("results", newestFirst, function (o) { return codeText(o.code); }, "No other results in this record.", null,
-        function (o) { return { value: resultValue(o), meta: obsDate(o) ? formatDate(obsDate(o)) : "" }; });
+        function (o) { return { value: resultValue(o), meta: obsDate(o) ? formatDate(obsDate(o)) + ageNote(obsDate(o)) : "" }; });
     }
 
     function notIn(items, current, label) {
@@ -549,6 +558,13 @@
       return "No value";
     }
 
+    function verification(r) { var c = ((r.verificationStatus && r.verificationStatus.coding) || [])[0]; return (c && c.code) || ""; }
+    function isVoid(r) {
+      var v = verification(r);
+      return v === "refuted" || v === "entered-in-error" || r.status === "entered-in-error" || r.status === "not-done" || (r.resourceType === "Observation" && r.status === "cancelled");
+    }
+    // Shown next to a date when the result is more than a year old.
+    function ageNote(d) { return d && Date.now() - new Date(d).getTime() > 365 * 864e5 ? " · over 1 year old" : ""; }
     function conditionStatus(condition) {
       var coding = (condition.clinicalStatus && condition.clinicalStatus.coding) || [];
       return (coding[0] && coding[0].code) || "";

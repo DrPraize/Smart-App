@@ -122,6 +122,8 @@ Key functions: `loadSummary()`, `search()`, `loadMeasurements()`, `medicationNam
   - Results with no single value say so (for example, panels are marked "see details in the shared summary").
   - Medication requests with no name are counted ("N more with no name recorded") rather than hidden.
 - **Shared-sandbox safeguard:** for measurements and results, the app prefers observations the source system categorized (for example `vital-signs` or `laboratory`). Uncategorized entries, such as test values other sandbox users add, are shown only if nothing categorized exists for that test.
+- **Status fields respected:** records marked `refuted` or `entered-in-error`, cancelled observations and immunizations marked `not-done` are left out of the summary and the shared IPS. A diagnosis recorded as provisional, or an allergy recorded as unconfirmed, is labelled **(not yet confirmed)**.
+- **Old results are marked:** a measurement or result more than a year old shows **over 1 year old** next to its date, so the patient does not read it as current.
 - **Incomplete lists are flagged:** if more than 500 records of a type exist, the list shows a warning that it may be incomplete.
 - **About this summary notice** on every load: synthetic data, only what the sandbox returned, missing does not mean it does not apply, not for treatment decisions.
 - **Data limitations:** the app shows what the record says. For example, Synthea data marks some one-time hospital medications as "active", and the app reports that status as recorded.
@@ -161,6 +163,24 @@ Key functions: `loadSummary()`, `search()`, `loadMeasurements()`, `medicationNam
 **What works now:** end-to-end creation and viewing of the link with sandbox data.
 
 **Planned improvements:** link expiry and passcode, letting the patient choose which sections to share, hosting on a dedicated server, and returning visit records to the patient in the same format.
+
+---
+
+## How AI was used
+
+AI assistants helped draft code and wording. I set the requirements as a physician (what a patient needs to see first, how missing data must read), reviewed every change, and tested each build against the SMART Health IT sandbox before publishing. I can explain each part of the code.
+
+---
+
+## Future improvements
+
+These are plans, not features of the current app: link expiry and a passcode for health links, choosing which sections to share, hosting links on a dedicated server instead of the public demo service, and letting the patient flag a medication they no longer take.
+
+---
+
+## Second credential app
+
+My other Fall 2026 app is **ChartBrief**, a clinician-facing pre-rounding and handoff brief: [app](https://drpraize.github.io/ChartBrief/) · [repository](https://github.com/DrPraize/ChartBrief).
 
 ---
 
