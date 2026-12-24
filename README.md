@@ -23,7 +23,7 @@ All data is synthetic. No real patient information is used.
 2. The browser goes to the **SMART Health IT sandbox Patient Login** (launch.smarthealthit.org). No settings need to be entered: the sandbox, launch mode, and patient context are configured in `launch.html`.
    - **Sandbox:** SMART Health IT R4 sandbox.
    - **Launch mode:** patient standalone launch.
-3. Keep the default patient, **Mr. Bret Abdul Hayes**, or choose another sample patient from the dropdown. The password box is for demonstration only; leave it empty (the sandbox accepts any password).
+3. The synthetic patient **Mr. Bret Abdul Hayes** is preselected by the app's launch settings. The password box is for demonstration only; leave it empty (the sandbox accepts any password).
 4. Click **Login**.
 5. On **Authorize App Launch**, review the requested permissions and click **Approve**.
 6. The browser returns to `index.html` and shows "Loading your record from the SMART sandbox…", then the summary.
